@@ -1,3 +1,8 @@
+
+
+
+
+
 ### Test API
 GET http://localhost:5000
 
@@ -14,3 +19,55 @@ Content-Type: application/json
 ### Dashboard
 GET http://localhost:5000/api/dashboard
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5NDE0YjViYjhjYWJiOTczYTM4NWNmMCIsImlhdCI6MTc2NTkxMjIzNSwiZXhwIjoxNzY2NTE3MDM1fQ._jr-DWWUeC2S3ivwQAM7X3_JPuD6FBdsX0VC454pETk
+ 
+
+
+### Test Incidents Route
+GET http://localhost:5000/api/incidents/test
+
+
+### Process Video (OpenCV)
+POST http://localhost:5000/api/incidents/process-video
+Content-Type: application/json
+
+### Process Video (OpenCV + AI)
+POST http://localhost:5000/api/incidents/process-video
+Content-Type: application/json
+
+{}
+
+
+### 🔥 FORCE MODE TEST (Email + SMS)
+POST http://localhost:5000/api/incidents/process-video?force=true
+Content-Type: application/json
+
+{}
+
+### FORCE MODE TEST (Violence + Email + SMS)
+POST http://localhost:5000/api/incidents/process-video?force=true
+Content-Type: application/json
+
+{}
+
+
+### 🔥 Force Mode Test (Video Processing + Alerts)
+POST http://localhost:5000/api/incidents/process-video?force=true
+Content-Type: application/json
+
+{}
+
+
+{}
+###
+POST http://127.0.0.1:5000/api/incidents/process-video?force=true
+Content-Type: application/json
+
+{}
+
+
+### 🔥 Force Mode Test (Video Processing + Alerts)
+POST http://127.0.0.1:5000/api/incidents/process-video?force=true
+Content-Type: application/json
+
+{}
+
