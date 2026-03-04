@@ -71,3 +71,10 @@ Content-Type: application/json
 
 {}
 
+### Test API
+GET http://localhost:5000/
+
+### Test OpenCV Process Video (Force Mode)
+POST http://localhost:5000/api/incidents/process-video?force=true
+Content-Type: application/json
+

@@ -531,10 +531,109 @@
 // module.exports = router;
 
 
+// const express = require('express');
+// const router = express.Router();
+// const { spawn } = require('child_process');
+
+// const Incident = require('../models/Incident');
+// const sendEmail = require('../utils/sendEmail');
+// const sendSMS = require('../utils/sendSMS');
+
+// // ✅ TEST ROUTE
+// router.get('/test', (req, res) => {
+//     res.send("Incidents route working ✅");
+// });
+
+// // ✅ PROCESS VIDEO (OpenCV + AI)
+// router.post('/process-video', async (req, res) => {
+//     try {
+//         // 👇 Video path (abhi static, baad me upload/live hoga)
+//         const videoPath = "public/videos/sample.mp4";
+
+//         // 🔥 FORCE MODE (testing ke liye)
+//         // URL: ?force=true
+//         const forceMode = req.query.force === "true";
+
+//         // 🔹 Python arguments
+//         const pythonArgs = [
+//             'ai/opencv_process.py',
+//             videoPath
+//         ];
+
+//         // Agar force mode ON ho
+//         if (forceMode) {
+//             pythonArgs.push('force');
+//         }
+
+//         // 🔹 Call Python OpenCV script
+//         const python = spawn('python', pythonArgs);
+
+//         let output = '';
+
+//         python.stdout.on('data', (data) => {
+//             output += data.toString();
+//         });
+
+//         python.stderr.on('data', (err) => {
+//             console.error("❌ Python Error:", err.toString());
+//         });
+
+//         python.on('close', async () => {
+//             // 🔹 Python se AI result
+//             const result = JSON.parse(output);
+
+//             // 🔔 ALERT LOGIC
+//             if (result.event !== "Normal" && result.confidence >= 0.8) {
+
+//                 const incident = new Incident({
+//                     cameraId: "CAM_01",
+//                     eventType: result.event,
+//                     confidence: Number(result.confidence),
+//                     videoPath: "/videos/sample.mp4"
+//                 });
+
+//                 await incident.save();
+
+//                 const alertMessage = `🚨 SECURITY ALERT
+// Event: ${result.event}
+// Camera: CAM_01
+// Confidence: ${Math.round(result.confidence * 100)}%
+// Dashboard: http://localhost:3000/dashboard`;
+
+//                 // 🔔 Non-blocking alerts
+//                 sendEmail("alishbajawaid13@gmail.com", "🚨 Security Alert", alertMessage);
+//                 sendSMS("+92XXXXXXXXXX", alertMessage);
+
+//                 console.log("✅ Incident saved & alerts sent");
+//             }
+
+//             // ✅ Response
+//             res.json({
+//                 message: "Incident saved",
+//                 result
+//             });
+//         });
+
+//     } catch (error) {
+//         console.error("❌ OpenCV Processing Error:", error);
+//         res.status(500).json({ error: "OpenCV processing failed" });
+//     }
+// });
+
+// // ✅ GET ALL INCIDENTS
+// router.get('/', async (req, res) => {
+//     try {
+//         const incidents = await Incident.find().sort({ timestamp: -1 });
+//         res.json(incidents);
+//     } catch (err) {
+//         res.status(500).json({ error: "Failed to fetch incidents" });
+//     }
+// });
+
+// module.exports = router;
 const express = require('express');
 const router = express.Router();
-const { spawn } = require('child_process');
-
+// Hum spawn use nahi karenge live monitoring ke liye
 const Incident = require('../models/Incident');
 const sendEmail = require('../utils/sendEmail');
 const sendSMS = require('../utils/sendSMS');
@@ -544,79 +643,52 @@ router.get('/test', (req, res) => {
     res.send("Incidents route working ✅");
 });
 
-// ✅ PROCESS VIDEO (OpenCV + AI)
+// ✅ PROCESS & SAVE INCIDENT (Python se data yahan aayega)
 router.post('/process-video', async (req, res) => {
+    console.log("📥 Incoming Alert from Python:", req.body);
+
     try {
-        // 👇 Video path (abhi static, baad me upload/live hoga)
-        const videoPath = "public/videos/sample.mp4";
+        const { event, confidence, video_path, cameraId } = req.body;
 
-        // 🔥 FORCE MODE (testing ke liye)
-        // URL: ?force=true
-        const forceMode = req.query.force === "true";
-
-        // 🔹 Python arguments
-        const pythonArgs = [
-            'ai/opencv_process.py',
-            videoPath
-        ];
-
-        // Agar force mode ON ho
-        if (forceMode) {
-            pythonArgs.push('force');
+        // Validation: Check if data exists
+        if (!event || !confidence) {
+            return res.status(400).json({ error: "Missing data fields" });
         }
 
-        // 🔹 Call Python OpenCV script
-        const python = spawn('python', pythonArgs);
-
-        let output = '';
-
-        python.stdout.on('data', (data) => {
-            output += data.toString();
+        // 1. Save to MongoDB
+        const incident = new Incident({
+            cameraId: cameraId || "CAM_01",
+            eventType: event,
+            confidence: Number(confidence),
+            videoPath: video_path || "/videos/sample.mp4"
         });
 
-        python.stderr.on('data', (err) => {
-            console.error("❌ Python Error:", err.toString());
-        });
+        await incident.save();
 
-        python.on('close', async () => {
-            // 🔹 Python se AI result
-            const result = JSON.parse(output);
+        // 2. Alert Logic
+        if (event !== "Normal" && confidence >= 0.6) {
+            const alertMessage = `🚨 SECURITY ALERT
+            Event: ${event}
+            Camera: ${cameraId || "CAM_01"}
+            Confidence: ${Math.round(confidence * 100)}%
+            Dashboard: http://localhost:3000/`;
 
-            // 🔔 ALERT LOGIC
-            if (result.event !== "Normal" && result.confidence >= 0.8) {
+            // Non-blocking alerts
+            sendEmail("alishbajawaid13@gmail.com", "🚨 Security Alert", alertMessage);
+            // sendSMS("+92XXXXXXXXXX", alertMessage); 
 
-                const incident = new Incident({
-                    cameraId: "CAM_01",
-                    eventType: result.event,
-                    confidence: Number(result.confidence),
-                    videoPath: "/videos/sample.mp4"
-                });
+            console.log("✅ Incident saved & alerts sent");
+        }
 
-                await incident.save();
-
-                const alertMessage = `🚨 SECURITY ALERT
-Event: ${result.event}
-Camera: CAM_01
-Confidence: ${Math.round(result.confidence * 100)}%
-Dashboard: http://localhost:3000/dashboard`;
-
-                // 🔔 Non-blocking alerts
-                sendEmail("alishbajawaid13@gmail.com", "🚨 Security Alert", alertMessage);
-                sendSMS("+92XXXXXXXXXX", alertMessage);
-
-                console.log("✅ Incident saved & alerts sent");
-            }
-
-            // ✅ Response
-            res.json({
-                message: "Incident saved",
-                result
-            });
+        // 3. Send Response back to Python
+        res.status(200).json({ 
+            message: "Incident logged successfully", 
+            id: incident._id 
         });
 
     } catch (error) {
-        console.error("❌ OpenCV Processing Error:", error);
-        res.status(500).json({ error: "OpenCV processing failed" });
+        console.error("❌ Backend Error:", error);
+        res.status(500).json({ error: "Server failed to process incident" });
     }
 });
 
